@@ -31,7 +31,7 @@ devConfigPromise.then(devConfig => {
     opts = opts.concat(['--env', 'chrome'])
   }
 
-  const spawn = require('cross-spawn')
+  const { spawn } = require('cross-spawn')
   const runner = spawn('./node_modules/.bin/nightwatch', opts, { stdio: 'inherit' })
 
   // server.stop() の成否にかかわらず終了させ、nightwatch の終了コードを失わないようにする

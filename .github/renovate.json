@@ -12,7 +12,7 @@
       "html manager を無効化する。",
       "index.html は Bootswatch 4 のテーマ CSS を CDN から読んでいる。",
       "Bootswatch 5 は配布パスとクラス名が変わるため、URL だけ差し替えると画面が壊れる。",
-      "CI にブラウザ実行の検証が無くこの破損を検出できないため、対象外にする。"
+      "CI の e2e は localhost 以外の名前解決を止めて CDN の CSS を読み込まず、この破損を検出できないため、対象外にする。"
     ],
     "enabled": false
   },

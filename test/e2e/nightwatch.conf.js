@@ -2,11 +2,17 @@ require('@babel/register')
 const path = require('path')
 const config = require('../../config')
 
+// chromedriver パッケージは、本体を使わない CI でも読み込み、依存の更新で壊れたことを検出する
+const { path: packagedPath } = require('chromedriver')
+if (typeof packagedPath !== 'string') {
+  throw new Error('chromedriver パッケージから本体のパスを取得できません')
+}
+
 // GitHub-hosted runner は、同梱の Chrome と版の合う ChromeDriver の場所を CHROMEWEBDRIVER で示す。
 // 手元では chromedriver パッケージの本体を使う。
 const chromedriverPath = process.env.CHROMEWEBDRIVER
   ? path.join(process.env.CHROMEWEBDRIVER, 'chromedriver')
-  : require('chromedriver').path
+  : packagedPath
 
 // https://nightwatchjs.org/guide/reference/settings.html
 module.exports = {

@@ -1,5 +1,5 @@
 // For authoring Nightwatch tests, see
-// http://nightwatchjs.org/guide#usage
+// https://nightwatchjs.org/guide
 
 module.exports = {
   'default e2e tests': function (browser) {
@@ -10,10 +10,10 @@ module.exports = {
 
     browser
       .url(devServer)
-      .waitForElementVisible('#app', 5000)
-      .assert.elementPresent('.hello')
-      .assert.containsText('h1', 'Welcome to Your Vue.js App')
-      .assert.elementCount('img', 1)
+      .waitForElementVisible('#app h2', 5000)
+      .assert.textContains('#app h2', 'ようこそ Golly へ！')
+      .assert.elementPresent('#input-submit')
+      .assert.elementCount('input[placeholder="回答の選択肢"]', 1)
       .end()
   }
 }

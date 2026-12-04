@@ -20,7 +20,7 @@ npm run build --report
 # run unit tests
 npm run unit
 
-# run e2e tests
+# run e2e tests (Google Chrome が必要。npm ci --ignore-scripts の後は npm rebuild chromedriver で ChromeDriver を取得する)
 npm run e2e
 
 # run all tests

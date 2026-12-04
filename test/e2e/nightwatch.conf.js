@@ -1,47 +1,45 @@
-require('@babel/register');
-var config = require('../../config');
+require('@babel/register')
+const path = require('path')
+const config = require('../../config')
 
-// http://nightwatchjs.org/gettingstarted#settings-file
+// GitHub-hosted runner は、同梱の Chrome と版の合う ChromeDriver の場所を CHROMEWEBDRIVER で示す。
+// 手元では chromedriver パッケージの本体を使う。
+const chromedriverPath = process.env.CHROMEWEBDRIVER
+  ? path.join(process.env.CHROMEWEBDRIVER, 'chromedriver')
+  : require('chromedriver').path
+
+// https://nightwatchjs.org/guide/reference/settings.html
 module.exports = {
   src_folders: ['test/e2e/specs'],
   output_folder: 'test/e2e/reports',
   custom_assertions_path: ['test/e2e/custom-assertions'],
 
-  selenium: {
+  webdriver: {
     start_process: true,
-    server_path: require('selenium-server').path,
-    host: '127.0.0.1',
-    port: 4444,
-    cli_args: {
-      'webdriver.chrome.driver': require('chromedriver').path,
-    },
+    server_path: chromedriverPath,
+    log_path: 'test/e2e/reports'
   },
 
   test_settings: {
     default: {
-      selenium_port: 4444,
-      selenium_host: 'localhost',
       silent: true,
       globals: {
         devServerURL:
-          'http://localhost:' + (process.env.PORT || config.dev.port),
-      },
+          'http://localhost:' + (process.env.PORT || config.dev.port)
+      }
     },
 
     chrome: {
       desiredCapabilities: {
         browserName: 'chrome',
-        javascriptEnabled: true,
-        acceptSslCerts: true,
-      },
-    },
-
-    firefox: {
-      desiredCapabilities: {
-        browserName: 'firefox',
-        javascriptEnabled: true,
-        acceptSslCerts: true,
-      },
-    },
-  },
-};
+        'goog:chromeOptions': {
+          args: [
+            '--headless=new',
+            // index.html が読む CDN・解析・広告へ接続せず、テストの結果を外部サービスに依存させない
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'
+          ]
+        }
+      }
+    }
+  }
+}

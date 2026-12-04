@@ -1,0 +1,32 @@
+name: e2e
+
+# test/e2e/runner.js は unit と build のどちらからも読み込まれず、
+# 依存の更新で壊れても他のチェックでは検出できないため、実際にブラウザで実行する。
+# GitHub-hosted runner に入っている Chrome と ChromeDriver を使い、外部サービスと Secret は使わない。
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.13'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run e2e

@@ -82,7 +82,7 @@ const webpackConfig = merge(baseWebpackConfig, {
         },
       },
     },
-    // '...' keeps webpack's default js minimizer (terser).
+    // '...' は webpack 既定の JS 最小化器を残す。
     // CssMinimizerPlugin compresses extracted CSS so that possible
     // duplicated CSS from different components can be deduped.
     minimizer: ['...', new CssMinimizerPlugin()],

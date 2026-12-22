@@ -4,6 +4,9 @@ name: docker
 # build.yml はホストの Node で npm run build を実行するだけで、Dockerfile のベースイメージや
 # Node のバージョンが壊れても検出できない。
 # GitHub-hosted runner に入っている docker だけを使い、外部サービスと Secret は使わない。
+# 必須チェック (context: "docker") のため paths フィルタ禁止。
+# job 名を変えるときは、genzouw/genzouw.com の terraform/environments/github/main.tf にある
+# required_status_checks_extra_contexts も合わせて変える (古い名前を待ち続けてマージできなくなる)。
 on:
   push:
     branches: ['**']

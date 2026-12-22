@@ -3,6 +3,9 @@ name: e2e
 # test/e2e/runner.js は unit と build のどちらからも読み込まれず、
 # 依存の更新で壊れても他のチェックでは検出できないため、実際にブラウザで実行する。
 # GitHub-hosted runner に入っている Chrome と ChromeDriver を使い、外部サービスと Secret は使わない。
+# 必須チェック (context: "e2e") のため paths フィルタ禁止。
+# job 名を変えるときは、genzouw/genzouw.com の terraform/environments/github/main.tf にある
+# required_status_checks_extra_contexts も合わせて変える (古い名前を待ち続けてマージできなくなる)。
 on:
   push:
     branches: ['**']

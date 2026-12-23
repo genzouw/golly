@@ -14,7 +14,8 @@ services:
   db:
     image: mysql:8.4
     # 以前の web (PHP 7.2) は caching_sha2_password で認証できなかったため、mysql_native_password を有効化している。
-    # 現在の PHP 8.4 は caching_sha2_password に対応しているが、実環境の DB での接続確認が済むまで互換のため残している。
+    # 現在の PHP 8.4 は caching_sha2_password に対応している。PHP 版は本番で使わない参考実装のため、この指定は、
+    # 外した状態で web から db へ接続できることを手元で確かめるか、PHP 版を削除するときに外す。
     command:
       - --mysql-native-password=ON
       - --authentication-policy=mysql_native_password

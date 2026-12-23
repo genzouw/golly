@@ -53,9 +53,12 @@ const devWebpackConfig = merge(baseWebpackConfig, {
     },
     proxy,
     // 本番の API は別のリポジトリにあるため、開発サーバーと e2e ではモックが応答する。
-    // 先頭に入れないと、historyApiFallback などが先に応答する
+    // Host と Cross-Origin の検査の直後に入れる。検査より前だと検査を通らずにモックが応答し、
+    // 末尾だと historyApiFallback などが先に応答する
     setupMiddlewares: (middlewares) => {
-      middlewares.unshift({ name: 'golly-mock-api', middleware: createMockApi() })
+      const index = middlewares.findIndex((m) => m.name === 'cross-origin-header-check')
+      if (index < 0) throw new Error('cross-origin-header-check が見つかりません')
+      middlewares.splice(index + 1, 0, { name: 'golly-mock-api', middleware: createMockApi() })
       return middlewares
     },
   },

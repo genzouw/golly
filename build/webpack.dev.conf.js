@@ -9,6 +9,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const FriendlyErrorsPlugin = require('friendly-errors-webpack-plugin')
 const portfinder = require('portfinder')
+const { createMockApi } = require('./mock-api')
 
 const HOST = process.env.HOST
 const PORT = process.env.PORT && Number(process.env.PORT)
@@ -51,6 +52,12 @@ const devWebpackConfig = merge(baseWebpackConfig, {
       stats: 'none', // necessary for FriendlyErrorsPlugin
     },
     proxy,
+    // 本番の API は別のリポジトリにあるため、開発サーバーと e2e ではモックが応答する。
+    // 先頭に入れないと、historyApiFallback などが先に応答する
+    setupMiddlewares: (middlewares) => {
+      middlewares.unshift({ name: 'golly-mock-api', middleware: createMockApi() })
+      return middlewares
+    },
   },
   watchOptions: {
     poll: config.dev.poll,

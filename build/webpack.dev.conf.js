@@ -9,6 +9,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const FriendlyErrorsPlugin = require('friendly-errors-webpack-plugin')
 const portfinder = require('portfinder')
+const { createMockApi } = require('./mock-api')
 
 const HOST = process.env.HOST
 const PORT = process.env.PORT && Number(process.env.PORT)
@@ -51,6 +52,15 @@ const devWebpackConfig = merge(baseWebpackConfig, {
       stats: 'none', // necessary for FriendlyErrorsPlugin
     },
     proxy,
+    // 本番の API は別のリポジトリにあるため、開発サーバーと e2e ではモックが応答する。
+    // Host と Cross-Origin の検査の直後に入れる。検査より前だと検査を通らずにモックが応答し、
+    // 末尾だと historyApiFallback などが先に応答する
+    setupMiddlewares: (middlewares) => {
+      const index = middlewares.findIndex((m) => m.name === 'cross-origin-header-check')
+      if (index < 0) throw new Error('cross-origin-header-check が見つかりません')
+      middlewares.splice(index + 1, 0, { name: 'golly-mock-api', middleware: createMockApi() })
+      return middlewares
+    },
   },
   watchOptions: {
     poll: config.dev.poll,

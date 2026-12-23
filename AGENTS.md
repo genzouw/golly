@@ -158,3 +158,10 @@ Issue では「なぜ既存の無料サービスでは目的を達成できな�
 ## 7. 本ポリシーの適用範囲
 
 本ポリシーは [@genzouw](https://github.com/genzouw) が公開しているすべての公開リポジトリに共通で適用されます。
+
+---
+
+## 8. API の所在
+
+- 本番の API (`/questionnaires.php`・`/choices.php`) の実装は別のリポジトリにあります。`static/*.php` は本番では使っていない参考実装です。本番の不具合を `static/*.php` の修正で直そうとしてはいけません (**MUST NOT**)。
+- 手元と e2e では `build/mock-api.js` が本番と同じ契約で応答します。契約の一覧は [README の「API」](README.md#api) を参照してください。

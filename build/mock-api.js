@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const MAX_QUESTION_LEN = 200;
 const MAX_CHOICE_LEN = 100;
 const MAX_CHOICES = 20;
+const VOTER_UA_LEN = 60;
 
 const reply = (status, body) => ({ status, body });
 
@@ -114,7 +115,9 @@ function route(store, req, url, raw) {
     }
   }
   if (url.pathname === '/choices.php' && req.method === 'PUT') {
-    const voter = `${req.socket.remoteAddress}|${req.headers['user-agent'] || ''}`;
+    // 本番に合わせ、User-Agent は先頭の一部だけで投票者を見分ける
+    const userAgent = (req.headers['user-agent'] || '').slice(0, VOTER_UA_LEN);
+    const voter = `${req.socket.remoteAddress}|${userAgent}`;
     return vote(store, query.get('id'), voter);
   }
   return reply(404, { message: 'not found' });

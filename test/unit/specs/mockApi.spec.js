@@ -64,6 +64,17 @@ test('重複した投票は、別の選択肢でも 409 と理由を返して加
   expect(choices.map((c) => c.selected_number)).toEqual([2, 0])
 })
 
+test('重複の判定は User-Agent の先頭 60 文字だけを見る', async () => {
+  const { body } = await create('好きな色は', ['青'])
+  const id = `${body.qcode}-1`
+  const head = 'x'.repeat(59)
+  expect((await vote(id, `${head}y-1`)).status).toBe(200)
+  // 61 文字目以降だけの違いは重複
+  expect((await vote(id, `${head}y-2`)).status).toBe(409)
+  // 60 文字目の違いは別の投票者
+  expect((await vote(id, `${head}z-1`)).status).toBe(200)
+})
+
 test('存在しない選択肢への投票は 404 で、その後の投票を妨げない', async () => {
   const { body } = await create('好きな色は', ['青'])
   expect((await vote(`${body.qcode}-9`)).status).toBe(404)

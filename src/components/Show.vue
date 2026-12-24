@@ -16,7 +16,7 @@
 
     <div class="row mb-1" v-for="(it, index) in choices" :key="index">
       <div class="col-sm-8">
-        <button class="btn btn-primary" style="width: 3em;" @click.self="click(it.id)" :disabled="choices_button_disabled">{{ index+1 }}</button>
+        <button class="btn btn-primary" style="width: 3em;" @click.self="click(it.id)" :disabled="choices_button_disabled || voting">{{ index+1 }}</button>
         <span>{{ it.choice }}</span>
       </div>
       <div class="col-sm-4">
@@ -31,7 +31,12 @@
 </template>
 
 <script>
+import { errorMessage } from '@/apiError'
+
 const $ = require('jquery')
+
+const THANKS = 'ご協力ありがとうございました。 m(_ _)m /'
+const RESULT_NOTICE = '最新の投票結果は以下の通りです。'
 
 export default {
   data () {
@@ -43,26 +48,28 @@ export default {
       choices: [],
       // 'apiUrl': '//localhost:8081',
       apiUrl: '',
-      choices_button_disabled: false
+      choices_button_disabled: false,
+      // 投票の送信中。choices_button_disabled は投票数の表示条件も兼ねるため分ける
+      voting: false
     }
   },
   created () {
-    this.refresh(false)
+    if (localStorage[this.qcode]) {
+      this.choices_button_disabled = true
+      this.message = `${THANKS} ${RESULT_NOTICE}`
+      this.message_classes = 'alert alert-success'
+    }
+    this.refresh()
   },
   methods: {
-    refresh: function (all) {
+    // votedNotice は投票の直後だけ渡し、結果の取得に失敗しても回答済みの案内を残す
+    refresh: function (votedNotice) {
       const that = this
       const data = {
         qcode: that.qcode
       }
 
-      if (localStorage[that.qcode]) {
-        this.choices_button_disabled = true
-        that.message = 'ご協力ありがとうございました。 m(_ _)m / 最新の投票結果は以下の通りです。'
-        that.message_classes = 'alert alert-success'
-      }
-
-      if (all) {
+      if (votedNotice) {
         data['all'] = true
       }
       $.ajax({
@@ -74,27 +81,54 @@ export default {
           that.question = data.question
           that.choices = data.choices
           document.title = 'アンケート:' + that.question + ' - Golly'
+        },
+        error: function (xhr) {
+          if (votedNotice) {
+            that.message = `${votedNotice} 最新の投票結果を読み込めませんでした。ページを再読み込みしてください。`
+            that.message_classes = 'alert alert-warning'
+            return
+          }
+          that.message = xhr.status === 404
+            ? 'アンケートが見つかりません。URL を確認してください。'
+            : 'アンケートを読み込めませんでした。ページを再読み込みしてください。'
+          that.message_classes = 'alert alert-danger'
         }
       })
     },
     click: function (id) {
       const that = this
+
+      if (that.voting || that.choices_button_disabled) {
+        return
+      }
+      that.voting = true
+
+      // 回答済みとして記録し、結果の表示に切り替える
+      const showResult = function (notice, classes, votedNotice) {
+        that.voting = false
+        that.choices_button_disabled = true
+        that.message = notice
+        that.message_classes = classes
+        localStorage[that.qcode] = true
+        that.refresh(votedNotice)
+      }
+
       $.ajax({
         url: that.apiUrl + '/choices.php?id=' + id,
         type: 'PUT',
         dataType: 'json',
-        success: function (data) {
-          that.choices_button_disabled = true
-          that.message = 'ご協力ありがとうございました。 m(_ _)m / 最新の投票結果は以下の通りです。'
-          that.message_classes = 'alert alert-success'
-
-          localStorage[that.qcode] = true
-
-          that.refresh(true)
+        success: function () {
+          showResult(`${THANKS} ${RESULT_NOTICE}`, 'alert alert-success', THANKS)
         },
-        error: function () {
-          that.message = '回答の受付に失敗しました。'
-          that.message_classes = 'alert alert-error'
+        error: function (xhr) {
+          if (xhr.status === 409) {
+            const reason = errorMessage(xhr, 'すでに回答済みです。')
+            showResult(reason, 'alert alert-info', reason)
+            return
+          }
+          that.voting = false
+          that.message = errorMessage(xhr, '回答の受付に失敗しました。')
+          that.message_classes = 'alert alert-danger'
         }
       })
     }

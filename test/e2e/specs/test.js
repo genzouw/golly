@@ -12,6 +12,12 @@ module.exports = {
       .url(devServer)
       .waitForElementVisible('#app h2', 5000)
       .assert.textContains('#app h2', 'ようこそ Golly へ！')
+      // 外部スクリプトは読み込まないため、dataLayer の config はバンドルの初期化で積まれたもの
+      .execute(function () {
+        return (window.dataLayer || []).some(function (args) { return args[0] === 'config' })
+      }, [], function (result) {
+        browser.assert.strictEqual(result.value, true)
+      })
       .assert.elementPresent('#input-submit')
       .assert.elementCount('input[placeholder="回答の選択肢"]', 1)
       .setValue('#question', '好きな色は')

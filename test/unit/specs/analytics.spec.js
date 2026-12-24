@@ -36,11 +36,12 @@ describe('initAnalytics', () => {
 describe('index.html', () => {
   it('本番の CSP が止める inline script を含まない', () => {
     const html = fs.readFileSync(path.resolve(__dirname, '../../../index.html'), 'utf8')
-    // コメント内の script タグ (IE8 向けの条件付きコメント) は実行されないため除く
+    // コメント内の script タグ (IE8 向けの条件付きコメント) は実行されないため数えない。
+    // コメントと script タグを先頭から順に照合し、script タグの属性だけを取り出す
     const scripts = Array.from(
-      html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>/gi),
+      html.matchAll(/<!--[\s\S]*?--!?>|<script\b([^>]*)>/gi),
       (match) => match[1]
-    )
+    ).filter((attributes) => attributes !== undefined)
 
     expect(scripts.length).toBeGreaterThan(0)
     expect(scripts.filter((attributes) => !/\ssrc\s*=/i.test(attributes))).toEqual([])

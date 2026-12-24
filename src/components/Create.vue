@@ -53,6 +53,7 @@
 <script>
 import { Form as VeeForm, Field as VeeField, ErrorMessage as VeeErrorMessage } from 'vee-validate'
 import { requiredMin } from '@/validation'
+import { errorMessage } from '@/apiError'
 
 const $ = require('jquery')
 
@@ -80,8 +81,15 @@ export default {
     regist: function (e) {
       const that = this
 
+      // 検証と送信の間に押し直されると二重に作成するため、先に無効にする
+      if (that.input_submit_disabled) {
+        return
+      }
+      that.input_submit_disabled = true
+
       that.$refs.form.validate().then(function (result) {
         if (!result.valid) {
+          that.input_submit_disabled = false
           return false
         }
 
@@ -97,7 +105,6 @@ export default {
 
           },
           success: function (data, status) {
-            that.input_submit_disabled = true
             that.message = 'アンケート( id = ' + data.id + ')の作成が完了しました！( 3秒後に遷移します。 )'
             that.message_classes = 'alert alert-success'
             setTimeout(function () {
@@ -109,7 +116,8 @@ export default {
             }, 3000)
           },
           error: function (data, status) {
-            that.message = data.responseJSON.message || 'アンケートの作成に失敗しました。'
+            that.input_submit_disabled = false
+            that.message = errorMessage(data, 'アンケートの作成に失敗しました。')
             that.message_classes = 'alert alert-danger'
           }
         })

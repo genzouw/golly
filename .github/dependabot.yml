@@ -1,0 +1,21 @@
+# 通常の依存更新は Renovate (.github/renovate.json) が担い、Dependabot は脆弱性の修正だけに使う。
+# Renovate の vulnerabilityAlerts は直接依存しか更新せず、推移的依存の脆弱性に修正 PR が出ないため。
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    # 必須項目のため指定する。security updates はこの間隔によらず、アラートを契機に作られる。
+    schedule:
+      interval: "weekly"
+    # zizmor の dependabot-cooldown が指定を求める。security updates には効かず、修正は遅れない。
+    cooldown:
+      default-days: 7
+    # 0 で version updates だけを止める。security updates には影響しない。
+    open-pull-requests-limit: 0
+    # security updates の PR は同時に 10 件までで、この上限は変えられない。
+    # 修正の対象がこれを超えるため、1 つの PR にまとめる。
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"

@@ -54,6 +54,26 @@ npm test
 本番は、同じアンケートへの投票が同時に競合すると 503 を返すことがある。モックはこの 503 を再現しない。
 本番の契約が変わったときは、`build/mock-api.js` とこの表も直す。
 
+## デプロイ
+
+`main` に push すると、`.github/workflows/deploy.yml` が画面側のファイルを本番 (<https://golly.genzouw.com>) へ配信する。
+本番の API は、このワークフローの対象ではない。
+
+1. `npm run build` で `dist/` を作る
+2. `npm run build:publish` で、配信するファイルだけを `publish/` に集める
+3. `publish/` を S3 に同期し、CloudFront のキャッシュを無効化する
+4. 本番の `index.html` がビルドしたものと一致し、参照先の JS と CSS を取得できることを確かめる
+
+### 配信するファイルの種類を増やす
+
+`dist/` に画像などの新しい種類のファイルが入ると、`npm run build:publish` が失敗する。
+`build/collect-publish.js` の `PUBLISH` (配信する) か `EXCLUDE` (配信しない) に、そのファイルを足す。
+
+### 本番を前の状態に戻す
+
+原因の PR を revert し、`main` にマージする。
+以前の JS と CSS は、古い `index.html` を表示中の利用者が読み込めるように S3 に残している。
+
 ## Docker Compose
 
 PHP 版の API (参考実装) を動かす構成。本番の API とは応答が違うため、本番の挙動の確認には使わない。

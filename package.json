@@ -12,7 +12,8 @@
     "test": "npm run unit && npm run e2e",
     "lint": "eslint src test/unit test/e2e",
     "build": "node build/build.js",
-    "build:dev-check": "node build/check-dev.js"
+    "build:dev-check": "node build/check-dev.js",
+    "build:publish": "node build/collect-publish.js"
   },
   "dependencies": {
     "jquery": "^4.0.0",

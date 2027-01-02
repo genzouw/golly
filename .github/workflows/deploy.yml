@@ -1,0 +1,103 @@
+name: deploy
+
+# main への push で、画面側のファイルを本番 (golly.genzouw.com) へ配信する。
+# 本番の API は別のリポジトリが管理するため、対象に含めない。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 途中で止めると、新しい index.html と古い CloudFront のキャッシュが混ざるため、取り消さずに順番に実行する。
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # 依存パッケージのコードが動くため、AWS の権限を持つ deploy と job を分ける。
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15'
+          # 本番へ配信するものを作るため、ほかのワークフローが書いたキャッシュを使わない
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run build:publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish
+          path: publish/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC で AWS のロールを引き受けるために必要
+    # AWS 側の信頼ポリシーは repo:genzouw/golly:environment:production だけを許す。
+    # main 以外のブランチは、この Environment のデプロイ可能ブランチの設定で止まる。
+    environment:
+      name: production
+      url: https://golly.genzouw.com/
+    env:
+      S3_URI: s3://genzouw-static-content/golly/
+      CLOUDFRONT_DISTRIBUTION_ID: E1H86996VG70LF
+      SITE_URL: https://golly.genzouw.com
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publish
+          path: publish/
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::107060754911:role/genzouw-github-deploy-golly
+          aws-region: ap-northeast-1
+
+      # js/ と css/ は、内容が変わると名前も変わるため、長期間キャッシュさせる。
+      # 以前のファイルは消さない。古い index.html を表示中のブラウザが読み込めるようにするため。
+      - name: JS と CSS を同期する
+        run: |
+          aws s3 sync publish/ "${S3_URI}" \
+            --exclude '*' --include 'js/*' --include 'css/*' \
+            --cache-control 'public, max-age=31536000, immutable'
+
+      # index.html は、参照先の JS と CSS がそろった後に差し替える。
+      # 名前が変わらないファイルなので、使う前に毎回再検証させる。publish/ に無いものは S3 から消す。
+      # aws s3 sync は、サイズが同じで更新日時が S3 より新しくないファイルを送らない。index.html は参照先の
+      # ハッシュだけが変わるとサイズが同じになるため、更新日時を現在にして必ず送る。
+      - name: index.html などを同期する
+        run: |
+          find publish -type f -exec touch {} +
+          aws s3 sync publish/ "${S3_URI}" --delete \
+            --exclude 'js/*' --exclude 'css/*' \
+            --cache-control 'no-cache'
+
+      - name: CloudFront のキャッシュを無効化する
+        run: |
+          id=$(aws cloudfront create-invalidation \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*' \
+            --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --id "${id}"
+
+      - name: 本番の内容がビルドしたものと一致することを確かめる
+        run: |
+          set -euo pipefail
+          fetch() { curl -fsS --retry 3 --retry-all-errors --max-time 30 "${SITE_URL}$1"; }
+          fetch / | cmp - publish/index.html
+          (cd publish && find js css -type f) | while read -r file; do
+            fetch "/${file}" | cmp - "publish/${file}"
+          done
